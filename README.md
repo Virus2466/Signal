@@ -83,26 +83,8 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-Open http://localhost:5173.
 
-## Deploying
 
-- **Backend**: any Node host with ffmpeg available — Render, Railway, or a
-  small VPS all work well. Set `LASTFM_API_KEY` and `CORS_ORIGIN` (your
-  deployed frontend URL) as environment variables. On Render/Railway, ffmpeg
-  needs to be present in the build image — Railway's Nixpacks and Render's
-  Docker builds both support installing it via an `apt` buildpack/Dockerfile
-  step (`apt-get install -y ffmpeg`).
-- **Frontend**: Vercel, Netlify, or Cloudflare Pages — plain static Vite
-  build (`npm run build` → deploy `frontend/dist`). Set `VITE_API_BASE` to
-  your deployed backend URL.
-
-## Design
-
-Off-white/grey palette, zero border-radius, everything styled like analog
-audio equipment (VU-meter waveform, transport-style play button, mono
-data readouts for BPM/match %). No component libraries — hand-rolled CSS
-with variables in `frontend/src/styles/theme.css` if you want to retheme it.
 
 ## Known limits worth knowing about
 
