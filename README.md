@@ -62,6 +62,7 @@ npm install
 npm run dev                 
 \```
 
+\```bash
 # Frontend 
 cd frontend
 cp .env.example .env
