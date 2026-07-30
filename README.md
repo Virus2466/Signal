@@ -60,8 +60,9 @@ Requires **Node.js 18+**. ffmpeg is bundled — nothing to install separately.
 cd backend
 npm install
 npm run dev                 
+\```
 
-# Frontend — separate terminal
+# Frontend 
 cd frontend
 cp .env.example .env
 npm install
