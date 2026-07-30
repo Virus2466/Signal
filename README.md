@@ -55,21 +55,29 @@ upgrade if you want to close that gap later.
 
 Requires **Node.js 18+**. ffmpeg is bundled — nothing to install separately.
 
-\```bash
+```bash
 # Backend
 cd backend
+cp .env.example .env        # paste in your free Last.fm API key
 npm install
-npm run dev                 
-\```
+npm run dev                 # http://localhost:8080
 
-\```bash
-# Frontend 
+# Frontend — separate terminal
 cd frontend
 cp .env.example .env
 npm install
-npm run dev               
-\```
+npm run dev                 # http://localhost:5173
+```
 
+
+## Known limitations
+
+- Upload genre-tagging is heuristic, not a trained classifier (see above).
+- Last.fm/iTunes are free tiers with real rate limits — responses are
+  cached 30 minutes by default (`CACHE_TTL_SECONDS`).
+- Not every track has an iTunes preview match; those show a disabled play
+  button instead of a broken one.
+- Audio analysis quality depends on the upload's mix/mastering.
 
 ## Ideas for later
 
