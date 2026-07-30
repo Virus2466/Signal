@@ -1,0 +1,19 @@
+.empty {
+  padding: 80px 0 140px;
+}
+
+.empty__inner {
+  max-width: 44ch;
+}
+
+.empty__title {
+  margin-top: 12px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.empty__body {
+  margin-top: 10px;
+  color: var(--graphite);
+  font-size: 15px;
+}

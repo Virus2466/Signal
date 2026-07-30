@@ -1,0 +1,39 @@
+:root {
+  /* Color — off-white/greige, cool charcoal ink, one analog-signal accent */
+  --paper: #edece7;
+  --panel: #f6f5f1;
+  --panel-hover: #ffffff;
+  --ink: #17181b;
+  --graphite: #6e6d68;
+  --line: #cbc9c1;
+  --line-strong: #17181b;
+  --accent: #c7511f;
+  --accent-ink: #ffffff;
+  --accent-wash: #e9dcce;
+
+  /* Type */
+  --font-display: 'Archivo', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* Layout */
+  --radius: 0px;
+  --border: 1px solid var(--line);
+  --border-strong: 1px solid var(--line-strong);
+  --gap: 24px;
+  --max-width: 1180px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 140ms;
+  --med: 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

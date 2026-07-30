@@ -1,0 +1,123 @@
+.hero {
+  padding: 72px 0 40px;
+  border-bottom: var(--border);
+}
+
+.hero__eyebrow {
+  margin-bottom: 18px;
+}
+
+.hero__headline {
+  font-size: clamp(40px, 7vw, 84px);
+  font-weight: 900;
+  line-height: 0.98;
+  max-width: 14ch;
+}
+
+.hero__sub {
+  margin-top: 20px;
+  max-width: 52ch;
+  color: var(--graphite);
+  font-size: 17px;
+}
+
+.hero__tabs {
+  display: flex;
+  margin-top: 40px;
+  border: var(--border-strong);
+  width: fit-content;
+}
+
+.hero__tab {
+  padding: 10px 20px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--graphite);
+  border-right: var(--border-strong);
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.hero__tab:last-child {
+  border-right: none;
+}
+
+.hero__tab--active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.console {
+  display: flex;
+  margin-top: 20px;
+  border: var(--border-strong);
+  background: var(--panel);
+}
+
+.console__input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 18px 20px;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.console__input::placeholder {
+  color: var(--graphite);
+  opacity: 0.7;
+}
+
+.console__input:focus {
+  outline: none;
+}
+
+.console__submit {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0 26px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  border-left: var(--border-strong);
+  transition: background var(--fast) var(--ease), opacity var(--fast) var(--ease);
+  white-space: nowrap;
+}
+
+.console__submit:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+.console__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.hero__shortcuts {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero__shortcut {
+  border: var(--border);
+  padding: 5px 12px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: var(--panel);
+  transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.hero__shortcut:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.hero__mediaWaveform {
+  margin-top: 44px;
+}
