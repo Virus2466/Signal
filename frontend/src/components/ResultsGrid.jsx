@@ -38,5 +38,6 @@ function describeSeed(seed) {
   if (!seed) return '';
   if (seed.tag) return `GENRE “${seed.tag.toUpperCase()}”`;
   if (seed.track) return `LIKE “${seed.track.toUpperCase()}” — ${seed.artist?.toUpperCase()}`;
+  if (seed.artist) return `LIKE “${seed.artist.toUpperCase()}”`;
   return '';
 }

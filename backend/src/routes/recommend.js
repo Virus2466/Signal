@@ -1,18 +1,21 @@
 import { Router } from 'express';
 import {
-  getSimilarTracks,
-  getSimilarArtists,
-  getArtistTopTracks,
-  getTrackTopTags,
-  getTagTopTracks,
-  getTrackInfo,
-} from '../services/lastfm.js';
-import { lookupTrackMedia } from '../services/itunes.js';
-import { rankCandidates } from '../services/ranking.js';
+  searchTracks,
+  searchArtists,
+  getRelatedArtists,
+  getArtistTop,
+  getArtistRadio,
+  getTagTracks,
+} from '../services/deezer.js';
+import { rankCandidates, toResult } from '../services/ranking.js';
 import { ApiError } from '../middleware/errorHandler.js';
 
 const router = Router();
 
+// this removes double quotes so they cannot break a Deezer search
+const clean = (s) => s.replace(/"/g, '');
+
+// this answers /api/recommendations for an artist (with optional track) or a genre tag
 router.get('/', async (req, res, next) => {
   try {
     const artist = String(req.query.artist || '').trim();
@@ -20,96 +23,57 @@ router.get('/', async (req, res, next) => {
     const tag = String(req.query.tag || '').trim();
     const limit = Math.min(Number(req.query.limit) || 24, 40);
 
-    if (!artist && !tag) {
-      throw new ApiError(400, 'Provide either an artist (with optional track) or a genre tag.');
-    }
-
-    const result = tag
-      ? await recommendFromTag(tag, limit)
-      : await recommendFromSeed(artist, track, limit);
-
-    res.json(result);
+    if (!artist && !tag) throw new ApiError(400, 'Provide either an artist (with optional track) or a genre tag.');
+    res.json(tag ? await fromTag(tag, limit) : await fromSeed(artist, track, limit));
   } catch (err) {
     next(err);
   }
 });
 
-async function recommendFromSeed(artist, track, limit) {
-  let seedArtist = artist;
-  let seedTrack = track;
-
-  // Artist-only search: anchor on their most listened track so we still
-  // get a real track-similarity graph instead of a shallower artist-only one.
-  if (!seedTrack) {
-    const [topTrack] = await getArtistTopTracks(artist, 1);
-    if (!topTrack) throw new ApiError(404, `Couldn't find enough data for "${artist}".`);
-    seedTrack = topTrack.name;
+// this finds the artist (and track) the person started from on Deezer
+async function resolveSeed(artist, track) {
+  if (track) {
+    let hits = await searchTracks(`artist:"${clean(artist)}" track:"${clean(track)}"`, 1);
+    if (!hits.length) hits = await searchTracks(`${artist} ${track}`, 1);
+    if (hits[0]?.artistId) return { id: hits[0].artistId, name: hits[0].artist, track: hits[0].name };
   }
+  const [a] = await searchArtists(artist, 1);
+  if (!a) throw new ApiError(404, `Couldn't find "${artist}" on Deezer.`);
+  return { id: a.id, name: a.name, track: '' };
+}
 
-  const info = await getTrackInfo(seedArtist, seedTrack);
-  if (info) {
-    seedArtist = info.artist || seedArtist;
-    seedTrack = info.name || seedTrack;
-  }
-  const seedTags = (info?.tags || []).slice(0, 3);
+// this builds a playlist from related artists plus Deezer's radio mix
+async function fromSeed(artist, track, limit) {
+  const seed = await resolveSeed(artist, track);
 
-  const [directSimilar, similarArtists, tagTracks] = await Promise.all([
-    getSimilarTracks(seedArtist, seedTrack, 40).catch(() => []),
-    getSimilarArtists(seedArtist, 8).catch(() => []),
-    seedTags[0] ? getTagTopTracks(seedTags[0], 15).catch(() => []) : Promise.resolve([]),
+  const [related, radio] = await Promise.all([
+    getRelatedArtists(seed.id, 10).catch(() => []),
+    getArtistRadio(seed.id).catch(() => []),
   ]);
 
-  const artistTopTracks = (
+  const tops = (
     await Promise.all(
-      similarArtists.slice(0, 8).map(async (a) => {
-        const tops = await getArtistTopTracks(a.name, 3).catch(() => []);
-        return tops.map((t) => ({ ...t, matchScore: a.matchScore }));
-      })
+      related.map(async (a) => (await getArtistTop(a, 3).catch(() => [])).map((t) => ({ ...t, matchScore: a.matchScore })))
     )
   ).flat();
 
   const candidates = [
-    ...directSimilar.map((t) => ({ ...t, source: 'direct_similar', reason: 'Similar track' })),
-    ...artistTopTracks.map((t) => ({ ...t, source: 'artist_similar_top', reason: `Similar artist` })),
-    ...tagTracks.map((t) => ({ ...t, source: 'tag_match', reason: `Tagged "${seedTags[0]}"` })),
+    ...radio.map((t) => ({ ...t, source: 'radio', matchScore: 0.9, reason: 'Similar sound' })),
+    ...tops.map((t) => ({ ...t, source: 'artist_similar_top', reason: 'Similar artist' })),
   ];
 
-  const ranked = rankCandidates({ seedArtist, seedTrack, seedTags, candidates, limit });
-  const enriched = await enrichWithMedia(ranked);
-
-  return {
-    seed: { artist: seedArtist, track: seedTrack, tags: seedTags },
-    tracks: enriched,
-  };
+  const ranked = rankCandidates({ seedArtist: seed.name, seedTrack: seed.track, candidates, limit });
+  return { seed: { artist: seed.name, track: seed.track, tags: [] }, tracks: ranked.map(toResult) };
 }
 
-async function recommendFromTag(tag, limit) {
-  const tagTracks = await getTagTopTracks(tag, 60);
-  const candidates = tagTracks.map((t) => ({ ...t, source: 'tag_match', reason: `Tagged "${tag}"` }));
-  const ranked = rankCandidates({ seedArtist: '', seedTrack: '', seedTags: [tag], candidates, limit });
-  const enriched = await enrichWithMedia(ranked);
+// this builds a playlist for a genre or mood word
+async function fromTag(tag, limit) {
+  const found = await getTagTracks(tag, 40);
+  if (!found.length) throw new ApiError(404, `Couldn't find any music for "${tag}".`);
 
-  return {
-    seed: { tag },
-    tracks: enriched,
-  };
-}
-
-async function enrichWithMedia(ranked) {
-  return Promise.all(
-    ranked.map(async (r) => {
-      const media = await lookupTrackMedia(r.artist, r.name).catch(() => null);
-      return {
-        name: r.name,
-        artist: r.artist,
-        matchPercent: Math.round(Math.min(r.score, 1) * 100),
-        reason: r.reason,
-        artworkUrl: media?.artworkUrl || null,
-        previewUrl: media?.previewUrl || null,
-        durationMs: media?.durationMs || null,
-      };
-    })
-  );
+  const candidates = found.map((t) => ({ ...t, source: 'tag_match', reason: `In "${tag}" playlists` }));
+  const ranked = rankCandidates({ seedArtist: '', seedTrack: '', candidates, limit });
+  return { seed: { tag }, tracks: ranked.map(toResult) };
 }
 
 export default router;
